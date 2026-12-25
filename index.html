@@ -688,19 +688,18 @@ function aim(){
  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
 
  const vibrationPattern=[
-  40,150,
-  42,458,
-  46,384,
-  50,320,
-  54,266,
-  58,212,
-  62,158,
-  66,114,
-  70,80,
-  74,46,
-  78,92,
-  340
- ]
+   120,70,
+   270,230,
+   300,130,
+   270,100,
+   240,80,
+   210,60,
+   170,50,
+   130,50,
+   110,40,
+   100,190,
+   1700
+  ]
 
  haptic(reduced?160:vibrationPattern)
 
