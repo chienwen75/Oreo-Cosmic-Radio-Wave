@@ -682,20 +682,64 @@ function aim(){
  const btn=$('go')
  let busy=false
  btn.onclick=async()=>{
-  if(busy||!lockState(Date.now())?.ready)return
-  if(enabled)audio?.resume().catch(()=>{});busy=true;btn.disabled=true
-  let payload
-  try{payload=await envelope(wish.trim(),result.c)}
-  catch{
-   if(run===epoch)failure(true)
-   return
-  }
-  if(epoch!==run)return
-  const now=Date.now(),lock=lockState(now)
-  if(!lock?.ready){busy=false;update();return}
-  const meta={city:placeName(where),message:wish.trim(),time:now,id:payload.id,angle:lock.error}
-  launch(payload,meta)
+ if(busy||!lockState(Date.now())?.ready)return
+
+ // 手機震動：蓄能、加速、發射
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
+
+ const vibrationPattern=[
+  40,150,
+  42,458,
+  46,384,
+  50,320,
+  54,266,
+  58,212,
+  62,158,
+  66,114,
+  70,80,
+  74,46,
+  78,92,
+  340
+ ]
+
+ haptic(reduced?160:vibrationPattern)
+
+ if(enabled)audio?.resume().catch(()=>{})
+ busy=true
+ btn.disabled=true
+
+ let payload
+ try{payload=await envelope(wish.trim(),result.c)}
+ catch{
+  haptic(0)
+  if(run===epoch)failure(true)
+  return
  }
+
+ if(epoch!==run){
+  haptic(0)
+  return
+ }
+
+ const now=Date.now(),lock=lockState(now)
+
+ if(!lock?.ready){
+  haptic(0)
+  busy=false
+  update()
+  return
+ }
+
+ const meta={
+  city:placeName(where),
+  message:wish.trim(),
+  time:now,
+  id:payload.id,
+  angle:lock.error
+ }
+
+ launch(payload,meta)
+}
  timer=setInterval(()=>{if(!busy)update()},90);update()
 }
 const twZH={"Taipei":"台北市","New Taipei":"新北市","Taoyuan":"桃園市","Keelung":"基隆市","Hsinchu":"新竹","Miaoli":"苗栗縣","Taichung":"台中市","Changhua":"彰化縣","Nantou":"南投縣","Yunlin":"雲林縣","Chiayi":"嘉義","Tainan":"台南市","Kaohsiung":"高雄市","Pingtung":"屏東縣","Yilan":"宜蘭縣","Hualien":"花蓮縣","Taitung":"台東縣","Penghu":"澎湖縣","Kinmen":"金門縣","Matsu":"馬祖"}
@@ -837,15 +881,12 @@ function prepareSound(){
  channels.forEach((c,i)=>soundBank.getChannelData(i).set(c))
 }
 function playFlight(reduced){
- if(reduced){tone([523,784]);haptic(24);return}
+ if(reduced){tone([523,784]);return}
  if(enabled&&audio)try{
   prepareSound();audio.resume().catch(()=>{})
   const src=audio.createBufferSource()
   src.buffer=soundBank;src.connect(audio.destination);src.start();playing.push(src)
  }catch{}
- for(const [ms,v] of [...chargePulses,[burstAt,186]]){
-  pulseTimers.push(setTimeout(()=>{if(step==='launch'&&!document.hidden)haptic(v)},ms))
- }
 }
 
 function drawSignal(reduced,ciphertext){
